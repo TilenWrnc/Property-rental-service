@@ -1,0 +1,133 @@
+"use client"
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useState } from "react";
+import { Loader2, Key } from "lucide-react";
+import { signIn } from "@/lib/auth-client";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+
+export default function SignIn() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card className="max-w-md mx-auto mt-20 w-full shadow-xl">
+        <CardHeader>
+            <CardTitle className="text-lg md:text-xl">Sign In</CardTitle>
+            <CardDescription className="text-xs md:text-sm">
+            Enter your email below to login to your account
+            </CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="grid gap-4">
+            <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                    id="email"
+                    type="email"
+                    placeholder="m@example.com"
+                    required
+                    onChange={(e) => {
+                    setEmail(e.target.value);
+                    }}
+                    value={email}
+                />
+                </div>
+
+                <div className="grid gap-2">
+                <div className="flex items-center">
+                    <Label htmlFor="password">Password</Label>
+                    <Link
+                        href="#"
+                        className="ml-auto inline-block text-sm underline"
+                    >
+                        Forgot your password?
+                    </Link>
+                </div>
+
+                <Input
+                    id="password"
+                    type="password"
+                    placeholder="password"
+                    autoComplete="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                />
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                    id="remember"
+                    onClick={() => {
+                        setRememberMe(!rememberMe);
+                    }}
+                    />
+                    <Label htmlFor="remember">Remember me</Label>
+                </div>
+
+            
+
+                <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={loading}
+                    onClick={async () => {
+                        await signIn.email(
+                        { email, password },
+                        {
+                            onRequest: () => setLoading(true),
+                            onResponse: async (ctx) => {
+                            setLoading(false);
+
+                            if (ctx.response.ok) {
+                                router.push("/");
+                            } else {
+                                console.error("Login failed", await ctx.response.json());
+                            }
+                            },
+                        }
+                        );
+                    }}
+                    >
+                    {loading ? <Loader2 size={16} className="animate-spin" /> : <p>Login</p>}
+                </Button>
+
+            
+
+            
+            </div>
+        </CardContent>
+        <CardFooter>
+            <div className="flex flex-col gap-3 justify-center w-full border-t py-4">
+                <p className="text-center text-xs text-neutral-500">
+                built with{" "}
+                <Link
+                    href="https://better-auth.com"
+                    className="underline"
+                    target="_blank"
+                >
+                    <span className="dark:text-white/70 cursor-pointer">
+                                        better-auth.
+                                    </span>
+                </Link>
+                </p>
+                <p className="text-center text-xs text-neutral-500">
+                    <span>Don't have an account?  </span>
+                    <Link href={"/sign-up"} className="underline">Sign up</Link>
+                </p>
+            </div>
+            </CardFooter>
+        </Card>
+    </div>
+  );
+}
