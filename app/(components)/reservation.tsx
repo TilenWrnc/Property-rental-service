@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import createReservation, { getFirstAndLastUnavailableDate } from "@/prisma/reservation";
+import createReservation from "@/prisma/reservation";
 import { toast } from "sonner";
 import { type DateRange } from "react-day-picker"
 
 import { Calendar } from "@/components/ui/calendar"
 import { Label } from "@/components/ui/label";
-import { date } from "better-auth";
+import { useSession } from "@/lib/auth-client";
 
 interface ReservationProps {
     maxGuests: number;
@@ -20,9 +20,14 @@ const Reservation = ({ maxGuests, propertyId, unavailableDates }: ReservationPro
     const [fullName, setFullName] = useState<string>("");
     const [email, setEmail] = useState<string>("");
     const [dateRange, setDateRange] = React.useState<DateRange | undefined>()
-    const [firstUnavailableDate, setFirstUnavailableDate] = React.useState<Date>();
-    const [lastUnavailableDate, setLastUnavailableDate] = React.useState<Date>();
     const [currentMonth, setCurrentMonth] = useState(new Date());
+
+    const { data: session } = useSession();
+    const user = session?.user;
+
+    if (!user) {
+        return;
+    }
 
     function isRangeOverlaping(start: Date, end: Date, unavailableDates: Date[]) {
         const startTime = start.getTime();
@@ -34,29 +39,6 @@ const Reservation = ({ maxGuests, propertyId, unavailableDates }: ReservationPro
             return date.getTime() >= startTime && date.getTime() <= endTime;
         })
     }
-
-    useEffect(() => {
-        try {
-            async function getFirstAndLastUnavailable() {
-                if (!dateRange?.from) return;
-
-                const firstAndLastUnavailableDate = await getFirstAndLastUnavailableDate(propertyId, dateRange.from);
-
-                if (!firstAndLastUnavailableDate) {
-                    return;
-                }
-
-                setFirstUnavailableDate(firstAndLastUnavailableDate.previous);
-                setLastUnavailableDate(firstAndLastUnavailableDate.next);
-                console.log (firstAndLastUnavailableDate.previous, firstAndLastUnavailableDate.next)
-            };
-
-            getFirstAndLastUnavailable();
-
-        } catch (error) {
-            console.log(error)
-        }
-    }, [dateRange?.from, dateRange?.to])
 
     async function handleCreateReservation() {
         try {
@@ -70,7 +52,7 @@ const Reservation = ({ maxGuests, propertyId, unavailableDates }: ReservationPro
                 return
             }    
     
-            await createReservation(fullName, guestCount, dateRange.from, dateRange.to, propertyId);
+            await createReservation(fullName, guestCount, dateRange.from, dateRange.to, propertyId, user!.id);
             toast.success("Your reserevation was made successfully!")
             window.location.reload()
         } catch (error) {

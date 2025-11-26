@@ -25,12 +25,12 @@ import Overview from "@/app/(components)/overview";
 import Category from "@/app/(components)/category";
 import BedsAndRooms from "@/app/(components)/beds-and-rooms";
 import Ameneties from "@/app/(components)/ameneties";
-import Photos from "@/app/(components)/photos";
 import TitleAndDescription from "@/app/(components)/title-and-description";
 import Location from "@/app/(components)/location";
 import Price from "@/app/(components)/price";
 import Final from "@/app/(components)/finish";
 import { getSingleProperty } from "@/prisma/property";
+import EditPhotos from "@/app/(components)/edit.photos";
 
 export type sidebarPage = "Overview" | "Category" | "Beds and Rooms" | "Ameneties" | "Photos" | "Title and Description"| "Location" | "Price" | "Confirm and Finish";
 
@@ -58,6 +58,7 @@ const Edit = () => {
     const [city, setCity] = useState<string>("");
     const [country, setCountry] = useState("");
     const [files, setFiles] = useState<File[]>([]);
+    const [images, setImages] = useState<string[]>([]);
 
     useEffect(() => {
     async function getProperty() {
@@ -75,6 +76,7 @@ const Edit = () => {
                 setAddress(property.address);
                 setCity(property.city);
                 setCountry(property.country);
+                setImages(property.images)
             }
         } catch (error) {
         console.log(error);
@@ -136,7 +138,7 @@ const Edit = () => {
                 <Ameneties handleChangePage={handleChangePage} propertyAmenities={ameneties} setAmenities={setAmeneties}/>
             )} 
              {currentPage == "Photos" && (
-                <Photos handleChangePage={handleChangePage} files={files} setFiles={setFiles}/>
+                <EditPhotos handleChangePage={handleChangePage} files={files} setFiles={setFiles} images={images} setImages={setImages} propertyId={propertyId}/>
             )} 
              {currentPage == "Title and Description" && (
                 <TitleAndDescription handleChangePage={handleChangePage} title={title} setTitle={setTitle} description={description} setDescription={setDescription}/>
@@ -148,7 +150,7 @@ const Edit = () => {
                 <Price handleChangePage={handleChangePage} price={price} setPrice={setPrice}/>
             )}
             {currentPage == "Confirm and Finish" && (
-                <Final propertyCategory={propertyCategory} guestCount={guestCount} propertyBedrooms={propertyBedrooms} propertyBeds={propertyBeds} ameneties={ameneties} title={title} description={description} price={price} address={address} city={city} country={country} files={files} text="Update your property" propertyId={propertyId}/>
+                <Final propertyCategory={propertyCategory} guestCount={guestCount} propertyBedrooms={propertyBedrooms} propertyBeds={propertyBeds} ameneties={ameneties} title={title} description={description} price={price} address={address} city={city} country={country} files={files} text="Update your property" propertyId={propertyId} images={images}/>
             )}      
         </div>
     );

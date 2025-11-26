@@ -1,9 +1,10 @@
 "use server";
 
+import { getDatesBetween } from "@/app/(helper functions)/get-dates-between";
 import { prisma } from "@/utils/prisma";
 
 
-export default async function createReservation(personName:string, numOfGuests: number, startDate: Date, endDate: Date, propertyId: string) {
+export default async function createReservation(personName:string, numOfGuests: number, startDate: Date, endDate: Date, propertyId: string, userId: string) {
     try {
         await prisma.reservation.create({
             data: {
@@ -11,11 +12,13 @@ export default async function createReservation(personName:string, numOfGuests: 
                 numOfGuests: numOfGuests,
                 startDate: startDate,
                 endDate: endDate,
+                userId: userId,
                 property: {
                     connect: {
                         id: propertyId
                     }
-                }
+                },
+                
             }
         })
         await setUnavailableDates(startDate, endDate, propertyId);
@@ -24,17 +27,6 @@ export default async function createReservation(personName:string, numOfGuests: 
     }
 };
 
-function getDatesBetween(startDate: Date, endDate: Date): Date[] {
-  const dates: Date[] = [];
-  const current = new Date(startDate);
-
-  while (current <= endDate) {
-    dates.push(new Date(current));
-    current.setDate(current.getDate() + 1); 
-  }
-
-  return dates;
-}
 
 export async function setUnavailableDates(startDate: Date, endDate: Date, propertyId: string) {
     try {
@@ -55,50 +47,74 @@ export async function setUnavailableDates(startDate: Date, endDate: Date, proper
     }
 };
 
-export async function getFirstAndLastUnavailableDate(propertyId: string, selectedDate: Date): Promise< { previous?: Date, next?: Date } | undefined> {
+export async function getUserReservations(userId: string) {
+    try {
+       return await prisma.reservation.findMany({
+        where: {
+            userId: userId,
+        }, 
+        select : {
+            id: true,
+            numOfGuests: true,
+            startDate: true,
+            endDate: true,
+            property: {
+                select: {
+                    id: true,
+                    title: true,
+                    address: true,
+                    country: true,
+                    images: true,
+                }
+            }
+        }
+       })
+    } catch (error) {
+        console.log(error);
+        return [];
+    }
+};
+
+export async function cancelReservation(reservationId:string, propertyId: string) {
     try {
         const property = await prisma.property.findFirst({
             where: {
                 id: propertyId,
-            },
-            select :{
-                unavailableDates: true,
             }
         });
 
-        if (!property || property.unavailableDates.length === 0) return undefined;
-
-        const selected = new Date(selectedDate);
-        selected.setHours(0, 0, 0, 0);
-
-        const filteredDates = property.unavailableDates
-            .map((date) => {
-                const newDate = new Date(date);
-                newDate.setHours(0, 0, 0, 0);
-                return newDate;
-            })
-            .sort((a, b) => a.getTime() - b.getTime());
-
-        let previous: Date | undefined = undefined;
-        let next: Date | undefined = undefined;
-
-        for (const date of filteredDates) {
-            if (date.getTime() < selected.getTime()) {
-                previous = date; 
+        const dates = await prisma.reservation.delete({
+            where: {
+                id: reservationId,
             }
-            if (date.getTime() > selected.getTime()) {
-                next = date;
-                break; 
-            }
+        });
+
+        if (!property) {
+            return;
         }
 
-        return { previous, next };
+        const reservationDates = getDatesBetween(dates.startDate, dates.endDate);
 
+        const updatedDates = property.unavailableDates.filter(
+            date => !reservationDates.some(
+                d => new Date(d).toDateString() === new Date(date).toDateString()
+            )
+        );
+
+        await prisma.property.update({
+            where: {
+                id: propertyId,
+            },
+            data: { unavailableDates: updatedDates }
+        })
+
+        
     } catch (error) {
-        console.log(error);
-        return undefined;
+        console.log(error)
     }
-};
+}
+
+
 
 
 

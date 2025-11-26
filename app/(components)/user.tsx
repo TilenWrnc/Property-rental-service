@@ -46,6 +46,10 @@ const User = ({ user }: UserProps) => {
                         <Image src="/listing.png" width={30} height={30} alt="listing"/>
                         <p>My listings</p>
                     </Link>
+                    <Link href="/my-reservations" className="flex items-center justify-center gap-2 hover:bg-gray-300/50 p-3">
+                        <Image src="/booking.png" width={30} height={30} alt="booking"/>
+                        <p>My reservations</p>
+                    </Link>
                     <div className="flex items-center justify-center gap-2 hover:bg-gray-300/50 p-3 cursor-pointer" onClick={async() => await authClient.signOut({
                         fetchOptions: {
                             onSuccess: async() => {

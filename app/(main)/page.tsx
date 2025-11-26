@@ -16,7 +16,8 @@ export type Listing = {
   city: string | null;
   address: string | null;
   category: string;
-  images: string[]
+  images: string[];
+  unavailableDates?: Date[];
 };
 
 export type ListingPerCountry = {
@@ -91,8 +92,6 @@ export default function Home() {
 
   }, [])
 
-  console.log(neighborCountries)
-
   if (!listings) {
     return (
       <Loader className="animate-spin m-auto mt-10"/>
@@ -110,15 +109,19 @@ export default function Home() {
           {userCountry && (
             <div className="mb-20">
               <h1 className="text-3xl font-bold ml-15 my-3">Near you</h1>
-              {neighborCountries.map((neighbor) => (
-                <div key={neighbor.country} className="ml-10">
-                  <div className="flex ml-10 gap-5">
-                    <Image src={neighbor.flag} alt={`${neighbor.country} flag`} width={35} height={30} className="object-contain rounded-4xl"/>
-                    <h1 className="text-2xl font-bold my-3">{neighbor.country}</h1>
+              {neighborCountries.length === 0 ? (
+                <p className="text-center mt-15 text-2xl text-neutral-400">There are currently no listings</p>
+              ): (
+                neighborCountries.map((neighbor) => (
+                  <div key={neighbor.country} className="ml-10">
+                    <div className="flex ml-10 gap-5">
+                      <Image src={neighbor.flag} alt={`${neighbor.country} flag`} width={35} height={30} className="object-contain rounded-4xl"/>
+                      <h1 className="text-2xl font-bold my-3">{neighbor.country}</h1>
+                    </div>
+                    <Propertys propertys={neighbor.propertys}/>
                   </div>
-                  <Propertys propertys={neighbor.propertys}/>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           )}
         </div>

@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { getPropertyByCountryOrCity } from "@/prisma/property";
 import Propertys from "../../(components)/propertys";
 import { Loader } from "lucide-react";
+import { getDatesBetween } from "@/app/(helper functions)/get-dates-between";
 
 const Destination = () => {
     const [listings, setListings] = useState<Listing[] | undefined>(undefined);
@@ -26,7 +27,27 @@ const Destination = () => {
         async function getCountry() {
             try {
                 const propertys = await getPropertyByCountryOrCity(destination, guestCount);
-                setListings(propertys)
+
+                if (checkIn && checkOut) {
+                    const dates = getDatesBetween(new Date(checkIn), new Date(checkOut));
+                    
+                    if (propertys && propertys.length > 0 ) {
+                        const filteredPropertys = propertys.filter((property) => {
+                            if (property.unavailableDates.length === 0) {
+                                return true;
+                            }
+
+                            const isUnavaliable = property.unavailableDates.some((date) => {
+                                return dates.some(d => d.getTime() === new Date(date).getTime())
+                            })
+
+                            return !isUnavaliable
+                        })
+                        setListings(filteredPropertys)
+                    }
+                } else {
+                    setListings(propertys);
+                }
             } catch (error) {
                 console.log(error)
             }
@@ -37,7 +58,7 @@ const Destination = () => {
 
     if (!listings) {
         return (
-        <Loader className="animate-spin m-auto mt-10"/>
+            <Loader className="animate-spin m-auto mt-10"/>
         )
     };
 

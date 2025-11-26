@@ -5,7 +5,7 @@ import { PropertyAmenity } from "../hosting/page";
 import { Separator } from "@/components/ui/separator";
 import Image from "next/image";
 import { useState } from "react";
-import { updateProperty } from "@/prisma/property";
+import { createProperty, updateProperty } from "@/prisma/property";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import ImageCarousel from "./image-carousel";
@@ -27,9 +27,10 @@ interface FinalProps {
     files: File[];
     text: string;
     propertyId?: string;
+    images?: string[];
 }
 
-const Final = ({ propertyCategory, guestCount, propertyBedrooms, propertyBeds, ameneties, title, description, price, address, city, country, files, text, propertyId }: FinalProps) => {
+const Final = ({ propertyCategory, guestCount, propertyBedrooms, propertyBeds, ameneties, title, description, price, address, city, country, files, text, propertyId, images }: FinalProps) => {
     const router = useRouter();
 
     const [errorMsg, setErrorMsg] = useState<string>("");
@@ -42,18 +43,54 @@ const Final = ({ propertyCategory, guestCount, propertyBedrooms, propertyBeds, a
         return;
     }
 
-    if (!propertyId) {
+    if (!propertyId && text == "Update your property") {
         return (
             <Loader className="animate-spin"/>
         )
     }
-
-
-    console.log(propertyId)
-
+    
     async function handleUpdateProperty() {
         setLoading(true);
-        if (propertyCategory === null || title === "" || description === "" || price === "" || address === "" || address === "" || country === "") {
+        let isImagesEmpty = false;
+        if (files.length === 0 && images?.length === 0) {
+            isImagesEmpty = true;
+        }
+        
+        if (propertyCategory === null || title === "" || description === "" || price === "" || address === "" || address === "" || country === "" || isImagesEmpty) {
+            setErrorMsg("!! Make sure you have set your property, title, description, pictures, price, address, city, country !!");
+            setLoading(false);
+            return;
+        } else {
+            try {
+                if (images) {
+                    let imageUrls: string[] = images;
+                    if (files.length > 0) {
+                        const formData = new FormData();
+                        files.forEach((file) => formData.append("file", file));
+    
+                        const res = await fetch("/api/upload", {
+                            method: "POST",
+                            body: formData,
+                        });
+    
+                        const data = await res.json();
+                        imageUrls = [...imageUrls,...data.urls]; 
+                    }
+    
+                    await updateProperty(propertyCategory, guestCount, propertyBedrooms, propertyBeds, ameneties, title, description, Number(price), address, city, country, propertyId!, imageUrls);
+                    router.push("/");
+
+                }
+            } catch (error) {
+                console.log(error)
+            }
+        }
+        setLoading(false);
+    };
+    
+    async function handleCreateProperty() {
+        setLoading(true);
+        if (propertyCategory === null || title === "" || description === "" || price === "" || address === "" || address === "" || country === "" || files.length === 0) {
             setErrorMsg("!! Make sure you have set your property, title, description, pictures, price, address, city, country !!");
             setLoading(false);
             return;
@@ -73,14 +110,14 @@ const Final = ({ propertyCategory, guestCount, propertyBedrooms, propertyBeds, a
                     imageUrls = data.urls; 
                 }
 
-                await updateProperty(propertyCategory, guestCount, propertyBedrooms, propertyBeds, ameneties, title, description, Number(price), address, city, country, propertyId!);
-                router.push("/")
+                await createProperty(propertyCategory, guestCount, propertyBedrooms, propertyBeds, ameneties, title, description, Number(price), address, city, country, user!.id, imageUrls);
+                router.push("/");
             } catch (error) {
                 console.log(error)
             }
         }
         setLoading(false);
-    }
+    };
 
     return (
             <div className="w-full p-10 border-1 border-neutral-400 max-w-[900px] bg-white rounded-4xl shadow-2xl max-h-[70%] overflow-y-scroll scrollbar-none m-auto">
@@ -150,7 +187,13 @@ const Final = ({ propertyCategory, guestCount, propertyBedrooms, propertyBeds, a
                     </div>
                 </div>
                 <div className="flex flex-col items-center gap-5 my-5">
-                    <Button className="max-w-[900px] " variant="continue" size="lg" onClick={handleUpdateProperty} disabled={loading}>{text}</Button>
+                    <Button className="max-w-[900px] " variant="continue" size="lg" onClick={() => {
+                        if (text == "Update your property") {
+                            handleUpdateProperty();
+                        } else {
+                            handleCreateProperty();
+                        };
+                    }} disabled={loading}>{text}</Button>
                     <p className="text-red-500">{errorMsg}</p>
                 </div>
             </div> 

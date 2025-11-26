@@ -6,16 +6,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type MyListing = {
     id: string,
@@ -57,7 +59,7 @@ const MyListings = () => {
     try {
         await deleteListing(listingId);
         setIsLoading(false);
-        router.refresh()
+        window.location.reload();
     } catch (error) {
         console.log(error);
         setIsLoading(false);
@@ -83,24 +85,26 @@ const MyListings = () => {
                                 </p>
                             </div>
                         </Link>
-                        <div className="w-full flex flex-col gap-2">
-                            <Dialog>
-                            <DialogTrigger className="mt-3" asChild>
-                                <Button className="w-full text-red-600 border-red-600 hover:text-red-600" variant="outline">Delete</Button>
-                            </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader>
-                                    <DialogTitle>Are you sure you want to delete this listing?</DialogTitle>
-                                    <DialogDescription className="text-center">
+                        <div className="w-full flex flex-col gap-2 mt-2">
+                             <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button className="w-full text-red-600 border-red-600 hover:text-red-600" variant="outline">Delete</Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you sure you want to delete this listing?</AlertDialogTitle>
+                                    <AlertDialogDescription>
                                         You cannot undo your action.
-                                    </DialogDescription>
-                                    <DialogFooter>
-                                        <Button variant="destructive" className="w-full" disabled={isLoading} onClick={() => handleDeleteProperty(listing.id)}>Confirm</Button>
-                                    </DialogFooter>
-                                    </DialogHeader>
-                                </DialogContent>
-                            </Dialog>
-
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction asChild>
+                                        <Button disabled={isLoading} onClick={() => handleDeleteProperty(listing.id)}>Confirm</Button>
+                                    </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                             <Button className="w-full" onClick={() => router.push(`/edit/${listing.id}`)}>Edit</Button>
                         </div>
                     </div>
